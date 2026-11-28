@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kind": "cli",
+  "setup": [],
+  "verify": [
+    "python3.11",
+    "-B",
+    "check_project.py"
+  ],
+  "demo": [
+    "python3.11",
+    "-B",
+    "-m",
+    "unittest",
+    "-v",
+    "tests.test_proofs.ProofTests.test_aligned_layout",
+    "tests.test_proofs.ProofTests.test_reverse_face",
+    "tests.test_rework.RepairTests.test_whole_piece_repair",
+    "tests.test_archive.ArchiveTests.test_old_release_survives_reopen"
+  ]
+}

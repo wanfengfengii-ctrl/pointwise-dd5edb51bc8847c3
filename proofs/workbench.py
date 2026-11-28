@@ -24,6 +24,11 @@ from rework.orders import create_repair_schema, list_layout_repairs, repair_data
 from rework.pages import (
     handle_rework_completion, handle_rework_review, handle_rework_submit, read_repair_detail,
 )
+from swap.storage import create_swap_schema
+from swap.pages import (
+    handle_acknowledge, handle_finalize, handle_output, handle_save_window,
+    render_draft_detail, render_draft_list, render_finalization, render_stroke_browser,
+)
 
 
 SAMPLE_FILE = Path(__file__).resolve().parents[1] / 'samples' / 'willow.json'
@@ -51,6 +56,7 @@ def initialize_workbench(path):
         create_proof_schema(db)
         create_repair_schema(db)
         create_release_schema(db)
+        create_swap_schema(db)
         db.execute('CREATE TABLE IF NOT EXISTS sample_loads (sample_key TEXT PRIMARY KEY)')
 
 
@@ -127,8 +133,18 @@ def _get(db, path, query):
         return _layout_page(db, query.get('work', ''))
     if path == '/preview':
         return render_proof_preview(db, text(query, 'work', '工作号'))
+    if path == '/swap/strokes':
+        return render_stroke_browser(db, query)
+    if path == '/swap/drafts':
+        return render_draft_list(db, text(query, 'work', '工作号'))
     if path == '/archive/new':
         return render_release_request(db, record_number(query, 'proof_id', '出样号'))
+    swap_draft = re.fullmatch(r'/swap/drafts/([0-9]+)', path)
+    if swap_draft is not None:
+        return render_draft_detail(db, _number(swap_draft.group(1)))
+    swap_final = re.fullmatch(r'/swap/finalizations/([0-9]+)', path)
+    if swap_final is not None:
+        return render_finalization(db, _number(swap_final.group(1)))
     match = re.fullmatch(r'/(revisions|proofs|repairs|archive)/([0-9]+)', path)
     if match is None:
         raise LookupError('找不到页面')
@@ -145,9 +161,14 @@ def _post(db, path, fields):
         '/patterns': handle_pattern_import, '/layout': handle_layout_write,
         '/layout/alignment': render_alignment_preview, '/proofs': handle_proof_issue,
         '/repairs': handle_rework_submit, '/archive': handle_archive_release,
+        '/swap/windows': handle_save_window, '/swap/outputs': handle_output,
+        '/swap/finalize': handle_finalize,
     }
     if path in routes:
         return routes[path](db, fields)
+    swap_ack = re.fullmatch(r'/swap/windows/([0-9]+)/acknowledge', path)
+    if swap_ack is not None:
+        return handle_acknowledge(db, _number(swap_ack.group(1)), fields)
     match = re.fullmatch(r'/repairs/([0-9]+)/(complete|review)', path)
     if match is None:
         raise LookupError('找不到办理入口')

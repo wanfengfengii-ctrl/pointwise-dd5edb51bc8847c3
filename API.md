@@ -15,6 +15,12 @@
 | `rework_review` 复核 | `POST /repairs/1/review` | 提交 `proof_id`。200 返回 `repair`，从 `pending_review` 推进到 `reviewed`。使用同工作号、同片位、同修后修订的较晚出样。 |
 | `archive_release` | `GET /archive/new?proof_id=1`、`POST /archive` | 查阅留样资格，提交 `proof_id`。201 返回 `release`，内含新 `id`、完整冻结 `proof`、适用的 `repairs`。 |
 | `archive_lookup` | `GET /archive/1` | 按定样号返回同一 `release`。修改工作或服务重开后仍以原号领取。 |
+| 双面笔段翻看 | `GET /swap/strokes?work=willow&face=front` | 枚举某一面各片位的具名笔段，给出本面露/遮残段及同一实际笔段在另一面的露出情况。`face` 为 `front` 或 `back`。返回 `work`、`face`、`layout_version` 与 `strokes`，每条含 `key`（片位:修订号:笔序号）、`slot`、`revision_id`、`stroke_index`、`visible`、`fragments` 和 `opposite`。 |
+| `swap_window_save` | `POST /swap/windows` | 在一面圈定一个换片窗口。`work`、`face`、旧纸 `target_slot`/`target_revision_id`/`target_stroke_index`、新纸 `source_slot`/`source_revision_id`/`source_stroke_index`，以及本面坐标 `start`、`end`（两个坐标的数组或 JSON 文本）。同一工作每面只有一份草案，首次写窗时建立。覆盖线须与窗口同一直线且两端完全重合，否则 422。201 返回该面 `draft`（含每窗 `impacts`）与 `window_id`。 |
+| 换片草案查阅 | `GET /swap/drafts?work=willow`、`GET /swap/drafts/1` | 列两面草案或读单份。每窗 `impacts` 把受影响线段按 `added`（新增）、`existing`（已露旧段）、`revealed`（因换片才露出）三类分开，并给 `reusable`、`requires_receipt`、`continuation`（原签接续说明）与 `cross_face`。 |
+| 窗口承认 | `POST /swap/windows/1/acknowledge` | 承认一个可先出纸的窗口。来自另一片、或同实物笔段含已露段且在另一面原本露出的窗返回 409，`requires_receipt` 为真。已出纸窗不可重复承认。 |
+| `swap_output` 限定放行 | `POST /swap/outputs` | `draft_id` 与 `window_ids`（整数数组）。可先出纸的窗须先承认；旧签不可接续的窗须附该轮之后的同工作实样回执 `proof_id`，否则 409。已出纸窗重复放行返回 409 且不破坏原出纸。201 返回 `output`，含 `round_no`、`receipt_proof_id`、`window_ids`。 |
+| `swap_finalize` 定样 | `POST /swap/finalize`、`GET /swap/finalizations/1` | 提交 `work`。须正背两份草案且各窗都已出纸，否则 409（`faces` 或 `pending`）。定样快照逐窗读回 `old_paper`、`new_paper`（片位、修订、笔序号、具名笔段）、`same_physical`、`reusable` 与出纸批次；重开后按号领取内容不变。 |
 
 无效输入 422，未知工作、修订、出样、返修或定样等引用 404。过期装配或出样及不符当前审阅面的出样返回 409，`current` 提供当前装配。完工或复核的状态及证据冲突返回 409，`repair` 提供未变的记录。留样遇欠项返回 409，`pending` 为按号排序的欠项，含待完工和待复核两种。缺少具名配准点返回 422，该工作位置保持。每个错误响应包含 `error`。
 

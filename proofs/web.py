@@ -100,5 +100,6 @@ th, td {{ padding: .25rem 1rem .25rem 0; text-align: left; }}
 [role="alert"] {{ color: #84280f; font-weight: bold; }}
 </style></head><body>
 <nav aria-label="工作台"><a href="/">青槐皮影校样台</a><a href="/patterns/new">片样录入</a>
-<a href="/patterns">片样修订</a><a href="/layout">工作装配</a></nav>
+<a href="/patterns">片样修订</a><a href="/layout">工作装配</a>
+<a href="/swap/strokes?work=willow">换片返修</a></nav>
 <main><h1>{esc(response.title)}</h1>{response.fragment}</main></body></html>'''
